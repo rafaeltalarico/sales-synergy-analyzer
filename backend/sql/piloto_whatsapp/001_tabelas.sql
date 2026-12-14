@@ -34,3 +34,8 @@ CREATE TABLE IF NOT EXISTS itens_pedido (
     qtd_recebida INTEGER CHECK (qtd_recebida >= 0),
     PRIMARY KEY (id_pedido, id_produto)
 );
+
+-- Com o volume realista, as consultas de estoque contam as vendas por lote o tempo todo.
+CREATE INDEX IF NOT EXISTS idx_itens_compra_lote ON itens_compra (lote);
+CREATE INDEX IF NOT EXISTS idx_itens_compra_compra ON itens_compra (id_compra);
+CREATE INDEX IF NOT EXISTS idx_compra_data ON compra (data_compra);

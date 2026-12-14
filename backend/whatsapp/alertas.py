@@ -6,9 +6,10 @@ Todas as funções recebem um cursor (RealDictCursor) e a data de referência.
 from datetime import date
 
 JANELA_VENDA_DIAS = 28      # base da venda média diária (dias corridos)
+MARGEM_RUPTURA_DIAS = 1     # folga: alerta se o estoque acabar até 1 dia depois da reposição prevista
 DIAS_VALIDADE_PROXIMA = 30  # lote "a vencer" se a validade cair dentro deste prazo
 GIRO_VARIACAO_MIN = 0.30    # alerta de aceleração a partir de +30% na semana
-GIRO_VOLUME_MIN = 5         # unidades mínimas na semana, para não alertar por ruído
+GIRO_VOLUME_MIN = 20        # unidades mínimas na semana, para não alertar por ruído
 JANELA_FORNECEDOR_DIAS = 90
 
 # Estoque atual por produto: entradas do lote menos itens vendidos daquele lote.
@@ -31,35 +32,46 @@ _RUPTURA = f"""
         WHERE c.data_compra > %(ref)s::date - %(janela)s AND c.data_compra <= %(ref)s
         GROUP BY i.id_produto
     ),
-    prazo_real AS (
-        SELECT id_fornecedor, AVG(data_recebida - data_pedido) AS dias
+    historico AS (  -- prazo real de entrega e atraso médio de cada fornecedor
+        SELECT id_fornecedor,
+               AVG(data_recebida - data_pedido)                 AS prazo_real,
+               AVG(GREATEST(data_recebida - data_prevista, 0)) AS atraso_medio
         FROM pedido_compra
         WHERE status = 'recebido'
         GROUP BY id_fornecedor
+    ),
+    reposicao AS (  -- em quantos dias o produto deve ser reposto
+        SELECT v.id_produto, f.nome AS fornecedor, aberto.data_prevista,
+               CASE WHEN aberto.data_prevista IS NULL
+                    THEN COALESCE(h.prazo_real, f.prazo_entrega_dias)          -- sem pedido: pedir hoje
+                    ELSE GREATEST(aberto.data_prevista - %(ref)s::date, 0)
+                         + COALESCE(h.atraso_medio, 0)                         -- pedido a caminho
+               END AS dias
+        FROM venda v
+        JOIN produto_parametro pp ON pp.id_produto = v.id_produto
+        JOIN fornecedor f         ON f.id_fornecedor = pp.id_fornecedor
+        LEFT JOIN historico h     ON h.id_fornecedor = f.id_fornecedor
+        LEFT JOIN LATERAL (
+            SELECT pc.data_prevista
+            FROM pedido_compra pc
+            JOIN itens_pedido ip ON ip.id_pedido = pc.id_pedido
+            WHERE pc.status = 'aberto' AND ip.id_produto = v.id_produto
+            ORDER BY pc.data_prevista
+            LIMIT 1
+        ) aberto ON TRUE
     )
     SELECT p.nome_produto                                        AS produto,
            COALESCE(ea.qtd, 0)                                   AS estoque,
            v.por_dia                                             AS venda_media_dia,
            COALESCE(ea.qtd, 0) / v.por_dia                       AS cobertura_dias,
-           f.nome                                                AS fornecedor,
-           aberto.data_prevista                                  AS pedido_previsto,
-           GREATEST(%(ref)s::date - aberto.data_prevista, 0)     AS pedido_dias_atraso
+           r.fornecedor,
+           r.data_prevista                                       AS pedido_previsto,
+           GREATEST(%(ref)s::date - r.data_prevista, 0)          AS pedido_dias_atraso
     FROM venda v
-    JOIN produto p            ON p.id_produto = v.id_produto
-    JOIN produto_parametro pp ON pp.id_produto = v.id_produto
-    JOIN fornecedor f         ON f.id_fornecedor = pp.id_fornecedor
+    JOIN produto p             ON p.id_produto = v.id_produto
+    JOIN reposicao r           ON r.id_produto = v.id_produto
     LEFT JOIN estoque_atual ea ON ea.id_produto = v.id_produto
-    LEFT JOIN prazo_real pr    ON pr.id_fornecedor = f.id_fornecedor
-    LEFT JOIN LATERAL (
-        SELECT pc.data_prevista
-        FROM pedido_compra pc
-        JOIN itens_pedido ip ON ip.id_pedido = pc.id_pedido
-        WHERE pc.status = 'aberto' AND ip.id_produto = v.id_produto
-        ORDER BY pc.data_prevista
-        LIMIT 1
-    ) aberto ON TRUE
-    WHERE COALESCE(ea.qtd, 0) / v.por_dia
-          < COALESCE(pr.dias, f.prazo_entrega_dias) + pp.estoque_seguranca_dias
+    WHERE COALESCE(ea.qtd, 0) / v.por_dia < r.dias + %(margem)s
     ORDER BY cobertura_dias
 """
 
@@ -144,7 +156,7 @@ def data_referencia(cur) -> date:
 
 
 def produtos_em_ruptura(cur, ref):
-    cur.execute(_RUPTURA, {"ref": ref, "janela": JANELA_VENDA_DIAS})
+    cur.execute(_RUPTURA, {"ref": ref, "janela": JANELA_VENDA_DIAS, "margem": MARGEM_RUPTURA_DIAS})
     return cur.fetchall()
 
 

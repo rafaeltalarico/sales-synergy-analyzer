@@ -1,7 +1,7 @@
 """Piloto WhatsApp: prepara o banco e mostra o alerta diário que seria enviado.
 
-Cria as tabelas de abastecimento, carrega os dados do mock e ajusta o estoque
-(arquivos em backend/sql/piloto_whatsapp). Usa as variáveis DB_* do .env.
+Cria as tabelas de abastecimento (backend/sql/piloto_whatsapp), gera o volume realista
+do mock (backend/scripts/mock_realista.py) e mostra o alerta. Usa as variáveis DB_* do .env.
 
 Uso, na raiz do projeto:
     python -m backend.scripts.aplicar_piloto               # prepara o banco + mostra o alerta
@@ -11,12 +11,13 @@ import sys
 from pathlib import Path
 
 from backend.db import conectar
+from backend.scripts import mock_realista
 from backend.whatsapp.alertas import alertas_do_dia
 from backend.whatsapp.mensagens import alerta_diario
 from backend.whatsapp.rotas import SEPARADOR_BALOES
 
 SQL_DIR = Path(__file__).resolve().parent.parent / "sql" / "piloto_whatsapp"
-SCRIPTS = ["001_tabelas.sql", "002_carga_mock.sql", "003_ajuste_ruptura_mock.sql"]
+SCRIPTS = ["001_tabelas.sql", "002_carga_mock.sql"]
 
 
 def main():
@@ -28,6 +29,9 @@ def main():
                 for nome in SCRIPTS:
                     cur.execute((SQL_DIR / nome).read_text(encoding="utf-8"))
                     print(f"OK  {nome}")
+                gerado = mock_realista.gerar(cur)
+                print(f"OK  volume realista: {gerado['compras']} cupons, {gerado['itens']} itens, "
+                      f"{gerado['pedidos']} pedidos, {gerado['lotes']} lotes (volume x{gerado['fator']:.0f})")
             alertas = alertas_do_dia(cur)
     finally:
         conn.close()

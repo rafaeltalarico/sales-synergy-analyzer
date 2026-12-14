@@ -58,18 +58,20 @@ Tabelas novas da **etapa 1** (`backend/sql/piloto_whatsapp/001_tabelas.sql`):
 
 Ficam para a **etapa 4**, quando forem usadas: `whatsapp_destinatario` (telefone, nome, ativo), para que só números autorizados recebam e perguntem, e `whatsapp_mensagem` (histórico da conversa).
 
-Carga do mock (`002_carga_mock.sql`):
-- 3 fornecedores fictícios: um pontual, um que atrasa e um com entregas parciais.
-- Pedidos a cada 14 dias nas últimas 18 semanas, mais um pedido em aberto e atrasado.
-- As datas são relativas à última venda registrada (`MAX(compra.data_compra)`), como na página BI.
-- A carga recria apenas as tabelas acima, sem tocar em `produto`, `compra`, `itens_compra` e `estoque`.
+Fornecedores e parâmetros (`002_carga_mock.sql`): 3 fornecedores fictícios (um pontual, um que atrasa e um com entregas parciais). Os produtos do fornecedor que atrasa têm 7 dias de estoque de segurança; os demais, 3.
 
-Ajuste do mock (`003_ajuste_ruptura_mock.sql`): o mock vende menos de 1 unidade por dia por produto, e por isso nenhum produto chegava perto da ruptura. O ajuste reduz o estoque de 3 produtos (Kit Kat, Café Pilão e Café em Cápsulas) para que o alerta apareça. O Café em Cápsulas também está no pedido atrasado do Atacado Beta.
+**Volume realista (`backend/scripts/mock_realista.py`).** O mock original vende menos de 1 unidade por dia por produto, o que deixava os alertas artificiais (ex.: giro de +400% por passar de 1 para 5 unidades). O gerador simula 12 meses de operação:
+- **Volume:** multiplica as vendas (cerca de 24 vezes), até o produto mais vendido chegar a 20 un/dia. Fica em torno de 60 cupons por dia.
+- **Fiel ao mock:** cada cupom novo copia um cupom do mock (mesmos produtos juntos, preços e CPF). A proporção entre produtos e entre dias da semana também é a do mock, o que preserva o cross-sell.
+- **Abastecimento:** pedidos semanais aos fornecedores, com cada entrega virando um lote em estoque. As vendas consomem primeiro o que vence antes; sem estoque, a venda é perdida.
+- **Cenário da demonstração:** procura maior de Kit Kat na última semana; última entrega parcial de Kit Kat, Café Pilão e Café em Cápsulas; último pedido do Atacado Beta 3 dias atrasado.
+- **Reexecução:** as linhas geradas usam ids a partir de 1.000.000 e são recriadas a cada execução, sempre com o mesmo resultado. As linhas originais do mock não mudam.
 
 Para aplicar tudo, rodar `python -m backend.scripts.aplicar_piloto` na raiz, com o `.env` do backend. Ao final, o script mostra o alerta diário que seria enviado.
 
 **Etapa 2 (implementada):**
-- `backend/whatsapp/alertas.py`: ruptura, pedidos atrasados, entregas parciais, validade e giro. Os limites (janela de venda, dias de validade, variação de giro) são constantes no topo do arquivo.
+- `backend/whatsapp/alertas.py`: ruptura, pedidos atrasados, entregas parciais, validade e giro. Os limites (janela de venda, folga de ruptura, dias de validade, variação e volume mínimo de giro) são constantes no topo do arquivo.
+- `001_tabelas.sql` cria índices em `itens_compra (lote, id_compra)` e `compra (data_compra)`. Sem eles, as telas de estoque passavam de 10 segundos com o volume realista.
 - `backend/whatsapp/mensagens.py`: monta o texto, com um balão por bloco.
 - `GET /whatsapp/preview?nome=...`: mostra o alerta como texto, sem enviar nada.
 - A conexão com o banco foi unificada em `backend/db.py`, usada pelo backend e pelos scripts.
@@ -79,12 +81,14 @@ Para aplicar tudo, rodar `python -m backend.scripts.aplicar_piloto` na raiz, com
 ### 4.1 Ruptura
 - `venda_media_dia` = unidades vendidas nos últimos 28 dias ÷ 28 (dias **corridos**).
 - `cobertura_dias` = estoque atual ÷ venda_media_dia.
-- Gera alerta quando `cobertura_dias < prazo de entrega + estoque_seguranca_dias`.
+- `dias_ate_reposicao`:
+  - com pedido em aberto: dias até a data prevista + atraso médio do fornecedor;
+  - sem pedido: prazo real médio do fornecedor, ou seja, o prazo se o pedido fosse feito hoje.
+- Gera alerta quando `cobertura_dias < dias_ate_reposicao + 1 dia de folga`. O estoque de segurança é usado na hora de calcular o pedido, e não no alerta.
 - Mensagem: estoque, venda média e "Inclua no próximo pedido". Se houver pedido em aberto para o produto, informar a data prevista.
-- O prazo de entrega é o **prazo real médio do fornecedor** (4.3) quando há histórico de pedidos; sem histórico, vale o prazo combinado.
 
 ### 4.2 Giro e idade do estoque
-- **Aceleração:** venda da semana atual contra a semana anterior ≥ limite (ex.: +30%) → "reforce a gôndola e o pedido".
+- **Aceleração:** venda da semana atual contra a semana anterior ≥ +30%, com pelo menos 20 un na semana → "reforce a gôndola e o pedido".
 - **Idade crítica:** lote com validade próxima ou muitos dias em estoque com pouca venda → "faça uma ação". Exemplo do vídeo: "55 dias em estoque · 3 un vendidas".
 
 ### 4.3 Falhas no abastecimento (novo)

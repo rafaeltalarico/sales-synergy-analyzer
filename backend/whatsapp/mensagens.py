@@ -22,14 +22,15 @@ def _ruptura(itens):
     linhas = ["⚠️ *Próximos de entrar em ruptura*"]
     for i in itens[:MAX_ITENS]:
         linhas.append(f"• *{i['produto']}*")
-        linhas.append(f"  estoque {int(i['estoque'])} un · venda média {_num(i['venda_media_dia'])} un/dia")
+        estoque = f"estoque {int(i['estoque'])} un" if i["estoque"] > 0 else "🔴 estoque zerado"
+        linhas.append(f"  {estoque} · venda média {_num(i['venda_media_dia'])} un/dia")
         if i["pedido_previsto"] is None:
             continue
         if i["pedido_dias_atraso"] > 0:
             dias = i["pedido_dias_atraso"]
-            linhas.append(f"  ⏳ pedido do {i['fornecedor']} atrasado {dias} {_plural(dias, 'dia', 'dias')}")
+            linhas.append(f"  ⏳ {i['fornecedor']}: entrega atrasada {dias} {_plural(dias, 'dia', 'dias')}")
         else:
-            linhas.append(f"  🚚 pedido do {i['fornecedor']} previsto para {_data(i['pedido_previsto'])}")
+            linhas.append(f"  🚚 {i['fornecedor']}: entrega prevista {_data(i['pedido_previsto'])}")
     linhas.append("👉 Inclua no próximo pedido")
     return "\n".join(linhas)
 
