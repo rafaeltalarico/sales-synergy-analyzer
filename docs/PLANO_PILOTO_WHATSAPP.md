@@ -47,27 +47,33 @@ O piloto **reaproveita o backend atual** (FastAPI no Render, Postgres, Claude co
 
 ## 3. Mudanças no banco (mock)
 
-Tabelas novas:
+Tabelas novas da **etapa 1** (`backend/sql/piloto_whatsapp/001_tabelas.sql`):
 
 | Tabela | Campos principais | Para quê |
 |---|---|---|
-| `fornecedor` | id_fornecedor, nome | Abastecimento |
+| `fornecedor` | id_fornecedor, nome, prazo_entrega_dias (combinado) | Abastecimento |
 | `pedido_compra` | id_pedido, id_fornecedor, data_pedido, data_prevista, data_recebida, status | Atrasos |
 | `itens_pedido` | id_pedido, id_produto, qtd_pedida, qtd_recebida | Entregas parciais |
-| `produto_parametro` | id_produto, prazo_reposicao_dias, estoque_seguranca_dias | Regra de ruptura |
-| `whatsapp_destinatario` | telefone, nome, ativo | Só números autorizados recebem e perguntam |
-| `whatsapp_mensagem` | telefone, papel (gestor/luminai), conteudo, criado_em | Histórico da conversa |
+| `produto_parametro` | id_produto, id_fornecedor, estoque_seguranca_dias | Regra de ruptura |
 
-Também é preciso um **script de carga** (`seed`) com dados realistas, incluindo alguns atrasos e entregas parciais de propósito, para que os alertas apareçam no piloto. As datas devem seguir o mesmo deslocamento de 639 dias usado no mock.
+Ficam para a **etapa 4**, quando forem usadas: `whatsapp_destinatario` (telefone, nome, ativo), para que só números autorizados recebam e perguntem, e `whatsapp_mensagem` (histórico da conversa).
+
+Carga do mock (`002_carga_mock.sql`):
+- 3 fornecedores fictícios: um pontual, um que atrasa e um com entregas parciais.
+- Pedidos a cada 14 dias nas últimas 18 semanas, mais um pedido em aberto e atrasado.
+- As datas são relativas à última venda registrada (`MAX(compra.data_compra)`), como na página BI.
+- A carga recria apenas as tabelas acima, sem tocar em `produto`, `compra`, `itens_compra` e `estoque`.
+
+As consultas de conferência ficam em `003_verificacao.sql`. Para aplicar tudo, rodar `python -m backend.scripts.aplicar_piloto` na raiz, com o `.env` do backend.
 
 ## 4. Regras dos alertas
 
 ### 4.1 Ruptura
 - `venda_media_dia` = unidades vendidas nos últimos 28 dias ÷ 28 (dias **corridos**).
 - `cobertura_dias` = estoque atual ÷ venda_media_dia.
-- Gera alerta quando `cobertura_dias < prazo_reposicao_dias + estoque_seguranca_dias`.
+- Gera alerta quando `cobertura_dias < prazo de entrega + estoque_seguranca_dias`.
 - Mensagem: estoque, venda média e "Inclua no próximo pedido". Se houver pedido em aberto para o produto, informar a data prevista.
-- Quando houver histórico, o prazo de reposição usa o **prazo real médio do fornecedor** (4.3), e não só o valor cadastrado.
+- O prazo de entrega é o **prazo real médio do fornecedor** (4.3) quando há histórico de pedidos; sem histórico, vale o prazo combinado.
 
 ### 4.2 Giro e idade do estoque
 - **Aceleração:** venda da semana atual contra a semana anterior ≥ limite (ex.: +30%) → "reforce a gôndola e o pedido".
