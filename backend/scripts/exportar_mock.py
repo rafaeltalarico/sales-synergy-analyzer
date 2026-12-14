@@ -14,7 +14,7 @@ from pathlib import Path
 
 from psycopg2 import sql
 
-from backend.scripts.aplicar_piloto import conectar
+from backend.db import conectar
 
 TABELAS = ["produto", "compra", "itens_compra", "estoque"]
 COLUNAS_ANONIMIZADAS = {"cpf"}

@@ -13,6 +13,9 @@ import json
 from fastapi.responses import JSONResponse
 import boto3
 
+from backend.db import conectar
+from backend.whatsapp.rotas import router as whatsapp_router
+
 load_dotenv()
 ai_client = anthropic.Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
 
@@ -29,14 +32,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-DB_CONFIG = {
-    "user": os.getenv("DB_USER"),
-    "password": os.getenv("DB_PASSWORD"),
-    "host": os.getenv("DB_HOST"),
-    "port": os.getenv("DB_PORT"),
-    "database": os.getenv("DB_NAME")
-}
-
 AWS_ACCESS_KEY_ID = os.getenv("AWS_ACCESS_KEY_ID")
 AWS_SECRET_ACCESS_KEY = os.getenv("AWS_SECRET_ACCESS_KEY")
 AWS_ACCOUNT_ID = os.getenv("AWS_ACCOUNT_ID")
@@ -46,15 +41,7 @@ QUICKSIGHT_USER = os.getenv("QUICKSIGHT_USER")
 
 def get_db_connection():
     try:
-        conn = psycopg2.connect(
-            user=DB_CONFIG["user"],
-            password=DB_CONFIG["password"],
-            host=DB_CONFIG["host"],
-            port=DB_CONFIG["port"],
-            database=DB_CONFIG["database"],
-            sslmode='require',
-            cursor_factory=RealDictCursor
-        )
+        conn = conectar()
         print("Conexão com o banco estabelecida com sucesso!")
         return conn
     except psycopg2.OperationalError as e:
@@ -906,6 +893,7 @@ def get_embed_url():
         print(f"ERRO CRÍTICO: {str(e)}")
         return JSONResponse(status_code=500, content={"error": str(e)})
 app.include_router(router, prefix="/api")
+app.include_router(whatsapp_router)
 
 @app.get("/test-db-connection")
 async def test_db():

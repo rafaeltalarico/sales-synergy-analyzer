@@ -66,7 +66,13 @@ Carga do mock (`002_carga_mock.sql`):
 
 Ajuste do mock (`003_ajuste_ruptura_mock.sql`): o mock vende menos de 1 unidade por dia por produto, e por isso nenhum produto chegava perto da ruptura. O ajuste reduz o estoque de 3 produtos (Kit Kat, Café Pilão e Café em Cápsulas) para que o alerta apareça. O Café em Cápsulas também está no pedido atrasado do Atacado Beta.
 
-As consultas de conferência ficam em `004_verificacao.sql`. Para aplicar tudo, rodar `python -m backend.scripts.aplicar_piloto` na raiz, com o `.env` do backend.
+Para aplicar tudo, rodar `python -m backend.scripts.aplicar_piloto` na raiz, com o `.env` do backend. Ao final, o script mostra o alerta diário que seria enviado.
+
+**Etapa 2 (implementada):**
+- `backend/whatsapp/alertas.py`: ruptura, pedidos atrasados, entregas parciais, validade e giro. Os limites (janela de venda, dias de validade, variação de giro) são constantes no topo do arquivo.
+- `backend/whatsapp/mensagens.py`: monta o texto, com um balão por bloco.
+- `GET /whatsapp/preview?nome=...`: mostra o alerta como texto, sem enviar nada.
+- A conexão com o banco foi unificada em `backend/db.py`, usada pelo backend e pelos scripts.
 
 ## 4. Regras dos alertas
 
