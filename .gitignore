@@ -33,3 +33,6 @@ env/
 bfg-*.jar
 sales-synergy-analyzer-mirror/
 sales-synergy-analyzer-mirror.bfg-report/
+
+# exportação local do mock (dados do banco, não versionar)
+exportacao_mock.zip
