@@ -64,7 +64,9 @@ Carga do mock (`002_carga_mock.sql`):
 - As datas são relativas à última venda registrada (`MAX(compra.data_compra)`), como na página BI.
 - A carga recria apenas as tabelas acima, sem tocar em `produto`, `compra`, `itens_compra` e `estoque`.
 
-As consultas de conferência ficam em `003_verificacao.sql`. Para aplicar tudo, rodar `python -m backend.scripts.aplicar_piloto` na raiz, com o `.env` do backend.
+Ajuste do mock (`003_ajuste_ruptura_mock.sql`): o mock vende menos de 1 unidade por dia por produto, e por isso nenhum produto chegava perto da ruptura. O ajuste reduz o estoque de 3 produtos (Kit Kat, Café Pilão e Café em Cápsulas) para que o alerta apareça. O Café em Cápsulas também está no pedido atrasado do Atacado Beta.
+
+As consultas de conferência ficam em `004_verificacao.sql`. Para aplicar tudo, rodar `python -m backend.scripts.aplicar_piloto` na raiz, com o `.env` do backend.
 
 ## 4. Regras dos alertas
 

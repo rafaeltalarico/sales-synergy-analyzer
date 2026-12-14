@@ -16,8 +16,8 @@ from dotenv import load_dotenv
 from psycopg2.extras import RealDictCursor
 
 SQL_DIR = Path(__file__).resolve().parent.parent / "sql" / "piloto_whatsapp"
-SCRIPTS = ["001_tabelas.sql", "002_carga_mock.sql"]
-VERIFICACAO = "003_verificacao.sql"
+SCRIPTS = ["001_tabelas.sql", "002_carga_mock.sql", "003_ajuste_ruptura_mock.sql"]
+VERIFICACAO = "004_verificacao.sql"
 MARCADOR = "-- @consulta:"
 
 
