@@ -62,7 +62,7 @@ Fornecedores e parâmetros (`002_carga_mock.sql`): 3 fornecedores fictícios (um
 
 **Volume realista (`backend/scripts/mock_realista.py`).** O mock original vende menos de 1 unidade por dia por produto, o que deixava os alertas artificiais (ex.: giro de +400% por passar de 1 para 5 unidades). O gerador simula 12 meses de operação:
 - **Volume:** multiplica as vendas (cerca de 24 vezes), até o produto mais vendido chegar a 20 un/dia. Fica em torno de 60 cupons por dia.
-- **Fiel ao mock:** cada cupom novo copia um cupom do mock (mesmos produtos juntos, preços e CPF). A proporção entre produtos e entre dias da semana também é a do mock, o que preserva o cross-sell.
+- **Fiel ao mock:** cada cupom novo copia um cupom do mock (mesmos produtos juntos e preços), sem CPF, porque no banco cada CPF só pode ter uma compra. A proporção entre produtos e entre dias da semana também é a do mock, o que preserva o cross-sell.
 - **Abastecimento:** pedidos semanais aos fornecedores, com cada entrega virando um lote em estoque. As vendas consomem primeiro o que vence antes; sem estoque, a venda é perdida.
 - **Cenário da demonstração:** procura maior de Kit Kat na última semana; última entrega parcial de Kit Kat, Café Pilão e Café em Cápsulas; último pedido do Atacado Beta 3 dias atrasado.
 - **Reexecução:** as linhas geradas usam ids a partir de 1.000.000 e são recriadas a cada execução, sempre com o mesmo resultado. As linhas originais do mock não mudam.

@@ -4,8 +4,8 @@ O mock original vende menos de 1 unidade por dia por produto, o que deixa os ale
 artificiais (ex.: giro de +400% porque a venda passou de 1 para 5 unidades).
 Este gerador multiplica o volume mantendo o "jeito" do mock:
 
-- cada cupom novo copia um cupom existente (mesmos produtos juntos, preços, encarte e CPF),
-  o que preserva o cross-sell;
+- cada cupom novo copia um cupom existente (mesmos produtos juntos, preços e encarte),
+  o que preserva o cross-sell. Sai sem CPF: no banco, cada CPF só pode ter uma compra;
 - a proporção de vendas entre produtos e entre dias da semana segue o mock;
 - o estoque é abastecido por pedidos semanais aos fornecedores (pedido_compra): cada entrega
   vira um lote em estoque, e as vendas consomem os lotes pela validade (o que vence primeiro sai
@@ -66,14 +66,14 @@ def _carregar(cur):
     lotes_originais = cur.fetchall()
 
     cur.execute("""
-        SELECT c.id_compra, c.data_compra, c.cpf, i.id_produto, i.valor_unitario, i.encarte
+        SELECT c.id_compra, c.data_compra, i.id_produto, i.valor_unitario, i.encarte
         FROM compra c JOIN itens_compra i ON i.id_compra = c.id_compra
         WHERE c.id_compra < %s
         ORDER BY c.id_compra, i.id
     """, (ID_BASE,))
     cupons, vendas_originais = {}, defaultdict(int)
     for r in cur.fetchall():
-        cupom = cupons.setdefault(r["id_compra"], {"data": r["data_compra"], "cpf": r["cpf"], "itens": []})
+        cupom = cupons.setdefault(r["id_compra"], {"data": r["data_compra"], "itens": []})
         cupom["itens"].append((r["id_produto"], r["valor_unitario"], r["encarte"]))
         vendas_originais[(r["id_produto"], r["data_compra"])] += 1
     return ref, produtos, lotes_originais, list(cupons.values()), vendas_originais
@@ -184,7 +184,7 @@ def gerar(cur):
             if not vendidos:
                 continue
             seq["compra"] += 1
-            compras.append((seq["compra"], dia, cupom["cpf"]))
+            compras.append((seq["compra"], dia, None))  # cpf é único por compra no banco
             for id_produto, valor, encarte, lote in vendidos:
                 seq["item"] += 1
                 itens.append((seq["item"], seq["compra"], id_produto, valor, encarte, lote))
