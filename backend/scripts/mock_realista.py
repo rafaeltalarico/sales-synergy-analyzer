@@ -51,6 +51,7 @@ def _carregar(cur):
         JOIN fornecedor f ON f.id_fornecedor = pp.id_fornecedor
         LEFT JOIN estoque e ON e.id_produto = pp.id_produto AND e.id_estoque < %s
         GROUP BY pp.id_produto, pp.id_fornecedor, pp.estoque_seguranca_dias, f.prazo_entrega_dias
+        ORDER BY pp.id_produto
     """, (ID_BASE,))
     produtos = {r["id_produto"]: r for r in cur.fetchall()}
 
@@ -60,6 +61,7 @@ def _carregar(cur):
         FROM estoque e
         LEFT JOIN (SELECT lote, COUNT(*) AS qtd FROM itens_compra GROUP BY lote) v ON v.lote = e.lote
         WHERE e.id_estoque < %s AND e.quantidade - COALESCE(v.qtd, 0) > 0
+        ORDER BY e.data_movimentacao, e.id_estoque
     """, (ID_BASE,))
     lotes_originais = cur.fetchall()
 
@@ -188,7 +190,7 @@ def gerar(cur):
                 itens.append((seq["item"], seq["compra"], id_produto, valor, encarte, lote))
 
         # 3. Pedido semanal de cada fornecedor (dias escalonados).
-        for id_fornecedor in {p["id_fornecedor"] for p in produtos.values()}:
+        for id_fornecedor in sorted({p["id_fornecedor"] for p in produtos.values()}):
             if (364 - d - DIAS_ULTIMO_PEDIDO[id_fornecedor]) % CICLO_PEDIDO_DIAS:
                 continue
             prazo = next(p["prazo_entrega_dias"] for p in produtos.values() if p["id_fornecedor"] == id_fornecedor)
