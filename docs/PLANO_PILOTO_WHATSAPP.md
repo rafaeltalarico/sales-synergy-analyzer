@@ -173,6 +173,20 @@ Encontradas na leitura da branch. Afetam diretamente a qualidade dos alertas:
 - [ ] Prazo de reposição padrão e estoque de segurança (em dias), geral ou por fornecedor.
 - [ ] Limites do alerta de giro (%) e da idade crítica (dias de validade / dias em estoque).
 - [ ] Números e nomes de quem participa do piloto.
-- [ ] Conta Meta Business do LuminAI: já existe?
+- [x] Conta Meta Business: número brasileiro próprio do LuminAI (o número de teste +1 555 é bloqueado para celulares +55, erro 130497) e token permanente de usuário do sistema.
 - [ ] Agendamento: Render Cron Job ou GitHub Actions. Plano do Render que será usado.
 - [ ] Confirmar que 1 linha de `itens_compra` = 1 unidade.
+
+## 11. Cliente piloto: cross-sell diário com dados do E-Connect
+
+Primeiro cliente real. Em vez do banco mock, os dados vêm da API do sistema E-Connect do cliente.
+
+- `backend/econnect/client.py`: login (`/api/Login/login`) e itens de venda (`/api/Vendas/ItensVendas`, até 1 mês por consulta). Variáveis no `.env`: `ECONNECT_USUARIO`, `ECONNECT_SENHA`, `ECONNECT_EMPRESA_ID`.
+- `backend/econnect/crosssell.py`: agrupa os itens pela chave da NF-e (1 cupom) e conta os pares de produtos. Top 3 do dia, com pelo menos 3 cupons por par e sem pares do mesmo subgrupo (o mesmo pão em duas tabelas de preço aparecia como par).
+- `backend/scripts/enviar_crosssell.py`: monta a mensagem e envia. Aceita a planilha exportada (`--csv`) para testar sem a API; `--campos` mostra os campos que a API devolve.
+
+**Pendências:**
+- [ ] Confirmar os nomes dos campos no JSON da API (`--campos`), principalmente a chave da NF-e. A coleção não traz exemplo de resposta.
+- [ ] Volume de um dia é baixo (amostra de nov/2026: ~140 cupons/dia, pares com 3 a 9 cupons, 2 dias sem par). Avaliar incluir a referência dos últimos 30 dias.
+- [ ] Modelo de mensagem aprovado na Meta para enviar ao cliente sem depender da janela de 24h.
+- [ ] Agendamento no fim do dia (a última venda da amostra foi às 21:01).

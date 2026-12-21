@@ -91,3 +91,16 @@ def alerta_diario(alertas, nome=None):
     if not mensagens:
         return [f"{saudacao} Nenhum alerta hoje: estoque, validade e fornecedores sob controle ✅"]
     return [f"{saudacao} Seus alertas de hoje 👇", *mensagens]
+
+
+def crosssell_diario(resultado, nome=None):
+    saudacao = f"Boa noite, {nome}! 🌙" if nome else "Boa noite! 🌙"
+    dia = _data(resultado["dia"])
+    if not resultado["pares"]:
+        return f"{saudacao} Em {dia} nenhum par de produtos se repetiu o bastante nos cupons para virar sugestão."
+    linhas = [f"{saudacao} 🛒 *Mais vendidos juntos em {dia}*", f"_{resultado['total_cupons']} cupons no dia_", ""]
+    for n, p in enumerate(resultado["pares"], start=1):
+        linhas.append(f"{n}. *{p['produto']}* + *{p['junto_com']}*")
+        linhas.append(f"   {p['cupons']} cupons · {_num(p['percentual'] * 100, 0)}% de quem levou {p['produto']} levou junto")
+    linhas += ["", "👉 Deixe esses produtos próximos na loja e ofereça o segundo no caixa"]
+    return "\n".join(linhas)
