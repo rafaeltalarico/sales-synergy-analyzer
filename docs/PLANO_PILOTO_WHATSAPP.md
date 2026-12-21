@@ -183,7 +183,7 @@ Primeiro cliente real. Em vez do banco mock, os dados vêm da API do sistema E-C
 
 - `backend/econnect/client.py`: login (`/api/Login/login`) e itens de venda (`/api/Vendas/ItensVendas`, até 1 mês por consulta). Variáveis no `.env`: `ECONNECT_USUARIO`, `ECONNECT_SENHA`, `ECONNECT_EMPRESA_ID`.
 - `backend/econnect/crosssell.py`: agrupa os itens pela chave da NF-e (1 cupom) e conta os pares de produtos. Top 3 do dia, com pelo menos 3 cupons por par e sem pares do mesmo subgrupo (o mesmo pão em duas tabelas de preço aparecia como par).
-- `backend/scripts/enviar_crosssell.py`: monta a mensagem e envia. Aceita a planilha exportada (`--csv`) para testar sem a API; `--campos` mostra os campos que a API devolve.
+- `backend/scripts/enviar_crosssell.py`: monta a mensagem e envia. Lê as vendas do dia corrente pela API; `--campos` mostra os campos que a API devolve. A planilha enviada pelo cliente serviu só de referência para as regras.
 
 **Pendências:**
 - [ ] Confirmar os nomes dos campos no JSON da API (`--campos`), principalmente a chave da NF-e. A coleção não traz exemplo de resposta.

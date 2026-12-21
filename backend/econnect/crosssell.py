@@ -1,9 +1,4 @@
-"""Produtos mais vendidos juntos no mesmo cupom (cross-sell), a partir dos itens de venda do E-Connect.
-
-Funciona com as linhas da API (JSON) e com a planilha exportada (CSV), que trazem os mesmos dados
-com nomes de coluna diferentes: CAMPOS lista os nomes aceitos para cada informação.
-"""
-import csv
+"""Produtos mais vendidos juntos no mesmo cupom (cross-sell), a partir dos itens de venda da API do E-Connect."""
 from collections import Counter
 from datetime import datetime
 from itertools import combinations
@@ -11,13 +6,13 @@ from itertools import combinations
 TOP = 3
 MIN_CUPONS_PAR = 3  # par visto em menos cupons que isso no dia é acaso, não padrão
 
-# Nomes da planilha primeiro; os da API ainda precisam ser confirmados com uma resposta real.
+# Nomes prováveis no JSON (padrão dos outros endpoints da coleção). Confirmar com --campos e deixar só o certo.
 CAMPOS = {
-    "cupom": ("Chave NFE", "ChaveNfe", "ChaveNFe", "ChaveNFE"),
-    "codigo": ("Código Referência", "CodigoReferencia"),
+    "cupom": ("ChaveNfe", "ChaveNFe", "ChaveNFE"),
+    "codigo": ("CodigoReferencia",),
     "produto": ("Produto", "Descricao"),
     "subgrupo": ("Subgrupo",),
-    "data": ("Data Venda", "DataVenda"),
+    "data": ("DataVenda",),
 }
 
 
@@ -39,17 +34,6 @@ def _dia(texto):
         except ValueError:
             pass
     raise ValueError(f"data em formato desconhecido: {texto!r}")
-
-
-def ler_csv(caminho):
-    """Planilha 'PlanilhaItensVendas' exportada do E-Connect (1ª linha é um aviso, 2ª é o cabeçalho)."""
-    with open(caminho, encoding="utf-8-sig", newline="") as arquivo:
-        next(arquivo)
-        return list(csv.DictReader(arquivo, delimiter=";"))
-
-
-def ultimo_dia(itens):
-    return max(_dia(_campo(i, "data")) for i in itens)
 
 
 def mais_vendidos_juntos(itens, dia):
