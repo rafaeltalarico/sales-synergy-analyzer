@@ -181,7 +181,7 @@ Encontradas na leitura da branch. Afetam diretamente a qualidade dos alertas:
 
 Primeiro cliente real. Em vez do banco mock, os dados vêm da API do sistema E-Connect do cliente.
 
-- `backend/econnect/client.py`: login (`/api/Login/login`) e itens de venda (`/api/Vendas/ItensVendas`, até 1 mês por consulta). Variáveis no `.env`: `ECONNECT_USUARIO`, `ECONNECT_SENHA`, `ECONNECT_EMPRESA_ID`.
+- `backend/econnect/client.py`: login (`/api/Login/login`) e itens de venda (`/api/Vendas/ItensVendas`, até 1 mês por consulta). Variáveis no `.env`: `ECONNECT_USUARIO`, `ECONNECT_SENHA` (e `ECONNECT_EMPRESA_ID` só se o usuário tiver mais de uma empresa; senão vem do login).
 - `backend/econnect/crosssell.py`: agrupa os itens pela chave da NF-e (1 cupom) e conta os pares de produtos. Top 3 do dia, com pelo menos 3 cupons por par e sem pares do mesmo subgrupo (o mesmo pão em duas tabelas de preço aparecia como par).
 - `backend/scripts/enviar_crosssell.py`: monta a mensagem e envia. Lê as vendas do dia corrente pela API; `--campos` mostra os campos que a API devolve. A planilha enviada pelo cliente serviu só de referência para as regras.
 

@@ -19,7 +19,7 @@ from backend.whatsapp.mensagens import crosssell_diario
 def _itens_da_api(dia):
     # dataFinal no dia seguinte: a documentação não diz se a data final inclui o próprio dia;
     # o filtro por dia é refeito em mais_vendidos_juntos.
-    return client.itens_venda(client.login(), dia, dia + timedelta(days=1))
+    return client.itens_venda(*client.login(), dia, dia + timedelta(days=1))
 
 
 def main():
