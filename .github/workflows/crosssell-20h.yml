@@ -1,0 +1,31 @@
+# Cross-sell do LuminAI no WhatsApp, todo dia às 20h (Fortaleza = 23:00 UTC).
+# O código roda da branch do piloto; o GitHub só dispara agendamentos que estão na main.
+# Repositório público: os logs são visíveis, por isso o script não imprime dados de venda ao enviar.
+name: Cross-sell 20h
+
+on:
+  schedule:
+    - cron: "0 23 * * *"
+  workflow_dispatch: # botão "Run workflow" para testar na hora
+
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: America/Fortaleza # "hoje" no horário da loja
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/whatsapp-piloto
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install python-dotenv==1.0.0
+      - run: python -m backend.scripts.enviar_crosssell "$CROSSSELL_TELEFONE"
+        env:
+          CROSSSELL_TELEFONE: ${{ secrets.CROSSSELL_TELEFONE }}
+          WHATSAPP_TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
+          WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
+          ECONNECT_USUARIO: ${{ secrets.ECONNECT_USUARIO }}
+          ECONNECT_SENHA: ${{ secrets.ECONNECT_SENHA }}
