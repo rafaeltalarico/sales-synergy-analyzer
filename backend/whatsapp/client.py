@@ -45,34 +45,24 @@ def _mensagem(telefone, tipo, conteudo):
     return _post(f"{os.environ['WHATSAPP_PHONE_NUMBER_ID']}/messages", corpo)
 
 
-def _campos(valores):
-    return [{"type": "text", "text": v} for v in valores]
-
-
 def enviar_texto(telefone, texto):
     return _mensagem(telefone, "text", {"body": texto})
 
 
-def enviar_modelo(telefone, nome, idioma, cabecalho, corpo):
-    """Modelo aprovado na Meta: entrega mesmo fora da janela de 24h."""
+def enviar_modelo(telefone, nome, idioma, corpo):
+    """Modelo aprovado na Meta: entrega mesmo fora da janela de 24h. corpo: valores dos campos {{n}}."""
     return _mensagem(telefone, "template", {
         "name": nome,
         "language": {"code": idioma},
-        "components": [
-            {"type": "header", "parameters": _campos(cabecalho)},
-            {"type": "body", "parameters": _campos(corpo)},
-        ],
+        "components": [{"type": "body", "parameters": [{"type": "text", "text": v} for v in corpo]}],
     })
 
 
-def criar_modelo(nome, idioma, categoria, cabecalho, corpo, exemplo_cabecalho, exemplo_corpo):
+def criar_modelo(nome, idioma, categoria, corpo, exemplo_corpo):
     """Envia o modelo para aprovação da Meta (a resposta traz id e status)."""
     return _post(f"{os.environ['WHATSAPP_WABA_ID']}/message_templates", {
         "name": nome,
         "language": idioma,
         "category": categoria,
-        "components": [
-            {"type": "HEADER", "format": "TEXT", "text": cabecalho, "example": {"header_text": exemplo_cabecalho}},
-            {"type": "BODY", "text": corpo, "example": {"body_text": [exemplo_corpo]}},
-        ],
+        "components": [{"type": "BODY", "text": corpo, "example": {"body_text": [exemplo_corpo]}}],
     })

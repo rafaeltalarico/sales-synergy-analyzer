@@ -31,16 +31,16 @@ def main():
     # a documentação não diz se a data final inclui o próprio dia; cada período é filtrado depois.
     itens = client.itens_venda(*client.login(), min(inicio_semana, inicio_mes), hoje + timedelta(days=1))
 
-    cabecalho, corpo = modelo.parametros(
+    corpo = modelo.parametros(
         mais_vendidos_juntos(itens, hoje, hoje),
         mais_vendidos_juntos(itens, inicio_semana, hoje),
         mais_vendidos_juntos(itens, inicio_mes, hoje),
     )
     if not args.telefone:
-        print(modelo.preencher(cabecalho, corpo))
+        print(modelo.preencher(corpo))
         return
     try:
-        enviar_modelo(args.telefone, modelo.NOME, modelo.IDIOMA, cabecalho, corpo)
+        enviar_modelo(args.telefone, modelo.NOME, modelo.IDIOMA, corpo)
     except ErroWhatsApp as erro:
         raise SystemExit(f"Falha no envio - {erro}")
     print("OK  mensagem aceita pela Meta")
