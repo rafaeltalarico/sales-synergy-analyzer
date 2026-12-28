@@ -103,6 +103,6 @@ def crosssell_diario(resultado, nome=None):
               f"_{resultado['total_cupons']} cupons {'no dia' if inicio == fim else 'no período'}_", ""]
     for n, p in enumerate(resultado["pares"], start=1):
         linhas.append(f"{n}. *{p['produto']}* + *{p['junto_com']}*")
-        linhas.append(f"   {p['cupons']} cupons · {_num(p['percentual'] * 100, 0)}% de quem levou {p['produto']} levou junto")
+        linhas.append(f"   {p['cupons']} cupons · {_num(p['percentual'] * 100, 0)}% de quem levou {p['produto']} também levou {p['junto_com']}")
     linhas += ["", "👉 Deixe esses produtos próximos na loja e ofereça o segundo no caixa"]
     return "\n".join(linhas)
