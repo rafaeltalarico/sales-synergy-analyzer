@@ -6,25 +6,10 @@ from itertools import combinations
 TOP = 3
 MIN_CUPONS_PAR = 3  # par visto em menos cupons que isso no dia é acaso, não padrão
 
-# Nomes prováveis no JSON (padrão dos outros endpoints da coleção). Confirmar com --campos e deixar só o certo.
-CAMPOS = {
-    "cupom": ("ChaveNfe", "ChaveNFe", "ChaveNFE"),
-    "codigo": ("CodigoReferencia",),
-    "produto": ("Produto", "Descricao"),
-    "subgrupo": ("Subgrupo",),
-    "data": ("DataVenda",),
-}
 
-
-class CampoAusente(Exception):
-    pass
-
-
-def _campo(linha, nome):
-    for chave in CAMPOS[nome]:
-        if chave in linha:
-            return str(linha[chave] or "").strip().strip("'")
-    raise CampoAusente(f"nenhum campo de '{nome}' {CAMPOS[nome]} nos itens; campos recebidos: {sorted(linha)}")
+def _campo(linha, chave):
+    """Campos confirmados na resposta real de /api/Vendas/ItensVendas."""
+    return str(linha[chave] or "").strip()
 
 
 def _dia(texto):
@@ -41,12 +26,12 @@ def mais_vendidos_juntos(itens, dia):
     de preço (ex.: PAO TABELA 1 KG e 2 KG) apareceria como par sem ser cross-sell."""
     cupons, nomes, subgrupos = {}, {}, {}
     for i in itens:
-        if _dia(_campo(i, "data")) != dia:
+        if _dia(_campo(i, "DataVenda")) != dia:
             continue
-        codigo = _campo(i, "codigo")
-        cupons.setdefault(_campo(i, "cupom"), set()).add(codigo)
-        nomes[codigo] = _campo(i, "produto")
-        subgrupos[codigo] = _campo(i, "subgrupo")
+        codigo = _campo(i, "CodigoReferencia")
+        cupons.setdefault(_campo(i, "ChaveNFe"), set()).add(codigo)
+        nomes[codigo] = _campo(i, "Produto")
+        subgrupos[codigo] = _campo(i, "Subgrupo")
 
     cupons_com, pares = Counter(), Counter()
     for produtos in cupons.values():
