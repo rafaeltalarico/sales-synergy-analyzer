@@ -95,10 +95,12 @@ def alerta_diario(alertas, nome=None):
 
 def crosssell_diario(resultado, nome=None):
     saudacao = f"Boa noite, {nome}! 🌙" if nome else "Boa noite! 🌙"
-    dia = _data(resultado["dia"])
+    inicio, fim = resultado["inicio"], resultado["fim"]
+    periodo = f"em {_data(fim)}" if inicio == fim else f"de {_data(inicio)} a {_data(fim)}"
     if not resultado["pares"]:
-        return f"{saudacao} Em {dia} nenhum par de produtos se repetiu o bastante nos cupons para virar sugestão."
-    linhas = [f"{saudacao} 🛒 *Mais vendidos juntos em {dia}*", f"_{resultado['total_cupons']} cupons no dia_", ""]
+        return f"{saudacao} {periodo.capitalize()} nenhum par de produtos se repetiu o bastante nos cupons para virar sugestão."
+    linhas = [f"{saudacao} 🛒 *Mais vendidos juntos {periodo}*",
+              f"_{resultado['total_cupons']} cupons {'no dia' if inicio == fim else 'no período'}_", ""]
     for n, p in enumerate(resultado["pares"], start=1):
         linhas.append(f"{n}. *{p['produto']}* + *{p['junto_com']}*")
         linhas.append(f"   {p['cupons']} cupons · {_num(p['percentual'] * 100, 0)}% de quem levou {p['produto']} levou junto")

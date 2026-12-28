@@ -4,7 +4,7 @@ from datetime import datetime
 from itertools import combinations
 
 TOP = 3
-MIN_CUPONS_PAR = 3  # par visto em menos cupons que isso no dia é acaso, não padrão
+MIN_CUPONS_PAR = 3  # par visto em menos cupons que isso é acaso, não padrão
 
 
 def _campo(linha, chave):
@@ -21,12 +21,12 @@ def _dia(texto):
     raise ValueError(f"data em formato desconhecido: {texto!r}")
 
 
-def mais_vendidos_juntos(itens, dia):
-    """Top pares do dia. Pares do mesmo subgrupo ficam de fora: o mesmo produto em duas tabelas
+def mais_vendidos_juntos(itens, inicio, fim):
+    """Top pares do período (inicio e fim inclusos). Pares do mesmo subgrupo ficam de fora: o mesmo produto em duas tabelas
     de preço (ex.: PAO TABELA 1 KG e 2 KG) apareceria como par sem ser cross-sell."""
     cupons, nomes, subgrupos = {}, {}, {}
     for i in itens:
-        if _dia(_campo(i, "DataVenda")) != dia:
+        if not inicio <= _dia(_campo(i, "DataVenda")) <= fim:
             continue
         codigo = _campo(i, "CodigoReferencia")
         cupons.setdefault(_campo(i, "ChaveNFe"), set()).add(codigo)
@@ -47,4 +47,4 @@ def mais_vendidos_juntos(itens, dia):
         # "x% de quem levou A levou B", partindo do produto menos vendido: é o que dá a sugestão útil
         base, outro = (a, b) if cupons_com[a] <= cupons_com[b] else (b, a)
         top.append({"produto": nomes[base], "junto_com": nomes[outro], "cupons": n, "percentual": n / cupons_com[base]})
-    return {"dia": dia, "total_cupons": len(cupons), "pares": top}
+    return {"inicio": inicio, "fim": fim, "total_cupons": len(cupons), "pares": top}
