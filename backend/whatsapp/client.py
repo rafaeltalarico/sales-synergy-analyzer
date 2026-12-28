@@ -1,6 +1,6 @@
 """Envio de mensagens pela WhatsApp Cloud API (Meta).
 
-Variáveis no .env: WHATSAPP_TOKEN e WHATSAPP_PHONE_NUMBER_ID (tela "Configuração da API" do app na Meta).
+Variáveis no .env: WHATSAPP_TOKEN e WHATSAPP_PHONE_NUMBER_ID; WHATSAPP_WABA_ID só para criar modelos.
 """
 import json
 import os
@@ -23,12 +23,9 @@ class ErroWhatsApp(Exception):
         self.codigo = codigo
 
 
-def enviar_texto(telefone, texto):
-    """telefone: só dígitos, com DDI e DDD (ex.: 5585999999999)."""
-    url = f"https://graph.facebook.com/{API_VERSION}/{os.environ['WHATSAPP_PHONE_NUMBER_ID']}/messages"
-    corpo = {"messaging_product": "whatsapp", "to": telefone, "type": "text", "text": {"body": texto}}
+def _post(caminho, corpo):
     requisicao = urllib.request.Request(
-        url,
+        f"https://graph.facebook.com/{API_VERSION}/{caminho}",
         data=json.dumps(corpo).encode("utf-8"),
         method="POST",
         headers={"Authorization": f"Bearer {os.environ['WHATSAPP_TOKEN']}", "Content-Type": "application/json"},
@@ -38,4 +35,44 @@ def enviar_texto(telefone, texto):
             return json.load(resposta)
     except urllib.error.HTTPError as erro:
         detalhe = json.loads(erro.read() or b"{}").get("error", {})
-        raise ErroWhatsApp(detalhe.get("code", erro.code), detalhe.get("message", erro.reason)) from None
+        mensagem = detalhe.get("error_user_msg") or detalhe.get("message", erro.reason)
+        raise ErroWhatsApp(detalhe.get("code", erro.code), mensagem) from None
+
+
+def _mensagem(telefone, tipo, conteudo):
+    """telefone: só dígitos, com DDI e DDD (ex.: 5585999999999)."""
+    corpo = {"messaging_product": "whatsapp", "to": telefone, "type": tipo, tipo: conteudo}
+    return _post(f"{os.environ['WHATSAPP_PHONE_NUMBER_ID']}/messages", corpo)
+
+
+def _campos(valores):
+    return [{"type": "text", "text": v} for v in valores]
+
+
+def enviar_texto(telefone, texto):
+    return _mensagem(telefone, "text", {"body": texto})
+
+
+def enviar_modelo(telefone, nome, idioma, cabecalho, corpo):
+    """Modelo aprovado na Meta: entrega mesmo fora da janela de 24h."""
+    return _mensagem(telefone, "template", {
+        "name": nome,
+        "language": {"code": idioma},
+        "components": [
+            {"type": "header", "parameters": _campos(cabecalho)},
+            {"type": "body", "parameters": _campos(corpo)},
+        ],
+    })
+
+
+def criar_modelo(nome, idioma, categoria, cabecalho, corpo, exemplo_cabecalho, exemplo_corpo):
+    """Envia o modelo para aprovação da Meta (a resposta traz id e status)."""
+    return _post(f"{os.environ['WHATSAPP_WABA_ID']}/message_templates", {
+        "name": nome,
+        "language": idioma,
+        "category": categoria,
+        "components": [
+            {"type": "HEADER", "format": "TEXT", "text": cabecalho, "example": {"header_text": exemplo_cabecalho}},
+            {"type": "BODY", "text": corpo, "example": {"body_text": [exemplo_corpo]}},
+        ],
+    })

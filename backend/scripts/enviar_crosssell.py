@@ -1,56 +1,49 @@
-"""Envia por WhatsApp os produtos mais vendidos juntos (cross-sell) no dia ou período, com dados do E-Connect.
+"""Envia por WhatsApp o cross-sell de hoje, dos últimos 7 dias e do mês atual (modelo aprovado na Meta).
 
 Uso, na raiz do projeto:
-    python -m backend.scripts.enviar_crosssell 5585999999999                  # vendas de hoje até agora
-    python -m backend.scripts.enviar_crosssell 5585999999999 --data 2026-12-20
-    python -m backend.scripts.enviar_crosssell 5585999999999 --desde 2026-12-01  # de 01/12 até hoje (máx. 1 mês)
-    python -m backend.scripts.enviar_crosssell --campos                       # só mostra os campos da API
+    python -m backend.scripts.enviar_crosssell                       # só mostra a mensagem (não envia)
+    python -m backend.scripts.enviar_crosssell 5585999999999         # envia
+    python -m backend.scripts.enviar_crosssell --data 2026-12-20     # como se hoje fosse 20/12
 
-Sem telefone, só mostra a mensagem no terminal (não envia).
+Ao enviar, não imprime os dados de venda (os logs do agendamento podem ser vistos por outras pessoas).
 """
 import argparse
 from datetime import date, timedelta
 
 from backend.econnect import client
 from backend.econnect.crosssell import mais_vendidos_juntos
-from backend.whatsapp.client import FORA_DA_JANELA_24H, ErroWhatsApp, enviar_texto
-from backend.whatsapp.mensagens import crosssell_diario
+from backend.whatsapp import modelo_crosssell as modelo
+from backend.whatsapp.client import ErroWhatsApp, enviar_modelo
 
-
-def _itens_da_api(inicio, fim):
-    # dataFinal no dia seguinte: a documentação não diz se a data final inclui o próprio dia;
-    # o filtro do período é refeito em mais_vendidos_juntos.
-    return client.itens_venda(*client.login(), inicio, fim + timedelta(days=1))
+DIAS_SEMANA = 7
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("telefone", nargs="?", help="só dígitos, com DDI e DDD (ex.: 5585999999999)")
-    parser.add_argument("--data", type=date.fromisoformat, help="dia das vendas, ou último dia com --desde (AAAA-MM-DD); padrão: hoje")
-    parser.add_argument("--desde", type=date.fromisoformat, help="primeiro dia do período (AAAA-MM-DD); o E-Connect aceita até 1 mês")
-    parser.add_argument("--nome", help="nome usado na saudação")
-    parser.add_argument("--campos", action="store_true", help="mostra os nomes dos campos que a API devolve e sai")
+    parser.add_argument("--data", type=date.fromisoformat, help="dia de referência (AAAA-MM-DD); padrão: hoje")
     args = parser.parse_args()
 
-    fim = args.data or date.today()
-    inicio = args.desde or fim
-    itens = _itens_da_api(inicio, fim)
-    if args.campos:
-        print(f"{len(itens)} itens. Campos do primeiro: {sorted(itens[0]) if itens else 'nenhum item no período'}")
-        return
+    hoje = args.data or date.today()
+    inicio_semana = hoje - timedelta(days=DIAS_SEMANA - 1)
+    inicio_mes = hoje.replace(day=1)
+    # Uma consulta cobre os três períodos (o E-Connect aceita até 1 mês). dataFinal no dia seguinte porque
+    # a documentação não diz se a data final inclui o próprio dia; cada período é filtrado depois.
+    itens = client.itens_venda(*client.login(), min(inicio_semana, inicio_mes), hoje + timedelta(days=1))
 
-    texto = crosssell_diario(mais_vendidos_juntos(itens, inicio, fim), args.nome)
-    print(texto)
+    cabecalho, corpo = modelo.parametros(
+        mais_vendidos_juntos(itens, hoje, hoje),
+        mais_vendidos_juntos(itens, inicio_semana, hoje),
+        mais_vendidos_juntos(itens, inicio_mes, hoje),
+    )
     if not args.telefone:
+        print(modelo.preencher(cabecalho, corpo))
         return
     try:
-        enviar_texto(args.telefone, texto)
+        enviar_modelo(args.telefone, modelo.NOME, modelo.IDIOMA, cabecalho, corpo)
     except ErroWhatsApp as erro:
-        print(f"\nFalha no envio - {erro}")
-        if erro.codigo == FORA_DA_JANELA_24H:
-            print("Mande um 'oi' do seu celular para o número do LuminAI e rode o comando de novo.")
-        return
-    print("\nOK  mensagem aceita pela Meta; confira se chegou no celular")
+        raise SystemExit(f"Falha no envio - {erro}")
+    print("OK  mensagem aceita pela Meta")
 
 
 if __name__ == "__main__":

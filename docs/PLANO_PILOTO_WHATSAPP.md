@@ -182,11 +182,14 @@ Encontradas na leitura da branch. Afetam diretamente a qualidade dos alertas:
 Primeiro cliente real. Em vez do banco mock, os dados vêm da API do sistema E-Connect do cliente.
 
 - `backend/econnect/client.py`: login (`/api/Login/login`) e itens de venda (`/api/Vendas/ItensVendas`, até 1 mês por consulta). Variáveis no `.env`: `ECONNECT_USUARIO`, `ECONNECT_SENHA` (e `ECONNECT_EMPRESA_ID` só se o usuário tiver mais de uma empresa; senão vem do login).
-- `backend/econnect/crosssell.py`: agrupa os itens pela chave da NF-e (1 cupom) e conta os pares de produtos. Top 3 do dia, com pelo menos 3 cupons por par e sem pares do mesmo subgrupo (o mesmo pão em duas tabelas de preço aparecia como par).
-- `backend/scripts/enviar_crosssell.py`: monta a mensagem e envia. Lê as vendas do dia corrente pela API; `--campos` mostra os campos que a API devolve. A planilha enviada pelo cliente serviu só de referência para as regras.
+- `backend/econnect/crosssell.py`: agrupa os itens pela chave da NF-e (1 cupom) e conta os pares de produtos. Top 3 do período, com pelo menos 3 cupons por par e sem pares do mesmo subgrupo (o mesmo pão em duas tabelas de preço aparecia como par).
+- `backend/whatsapp/modelo_crosssell.py`: modelo de mensagem (template) `luminai_crosssell_diario`, com hoje, últimos 7 dias e mês atual. Fora da janela de 24h a Meta só entrega por modelo aprovado, e os campos do modelo não aceitam quebra de linha: cada par vai num campo; período com menos de 3 pares recebe "—".
+- `backend/scripts/criar_modelo_crosssell.py`: envia o modelo para aprovação (uma vez; precisa de `WHATSAPP_WABA_ID`).
+- `backend/scripts/enviar_crosssell.py`: consulta o E-Connect e envia o modelo. Sem telefone, só mostra a mensagem. Ao enviar, não imprime dados de venda (o repositório é público e os logs do agendamento também).
+
+Validado em 28/12/2026 contra a exportação do próprio E-Connect (01/12 a 28/12): mesma contagem de cupons (diferença de 1 venda feita entre as duas consultas) e mesmos pares, contagens e percentuais.
 
 **Pendências:**
-- [ ] Confirmar os nomes dos campos no JSON da API (`--campos`), principalmente a chave da NF-e. A coleção não traz exemplo de resposta.
-- [ ] Volume de um dia é baixo (amostra de nov/2026: ~140 cupons/dia, pares com 3 a 9 cupons, 2 dias sem par). Avaliar incluir a referência dos últimos 30 dias.
-- [ ] Modelo de mensagem aprovado na Meta para enviar ao cliente sem depender da janela de 24h.
-- [ ] Agendamento no fim do dia (a última venda da amostra foi às 21:01).
+- [ ] Aprovação do modelo na Meta.
+- [ ] Agendamento diário às 20h (horário de Fortaleza, 23:00 UTC).
+- [ ] O número do LuminAI se desconectou sozinho uma vez (28/12, causa desconhecida) e foi recadastrado com IDs novos.
