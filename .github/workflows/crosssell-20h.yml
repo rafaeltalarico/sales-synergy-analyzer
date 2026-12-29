@@ -1,11 +1,11 @@
-# Cross-sell do LuminAI no WhatsApp, todo dia às 20h (Fortaleza = 23:00 UTC).
+# Cross-sell do LuminAI no WhatsApp, todo dia às 20h (Fortaleza = UTC-3).
 # O código roda da branch do piloto; o GitHub só dispara agendamentos que estão na main.
 # Repositório público: os logs são visíveis, por isso o script não imprime dados de venda ao enviar.
 name: Cross-sell 20h
 
 on:
   schedule:
-    - cron: "0 23 * * *"
+    - cron: "7 23 * * *" # 20:07; na hora cheia o GitHub atrasa mais (não garante horário)
   workflow_dispatch: # botão "Run workflow" para testar na hora
 
 jobs:
