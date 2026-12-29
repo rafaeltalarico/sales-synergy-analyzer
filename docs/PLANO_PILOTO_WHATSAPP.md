@@ -190,6 +190,6 @@ Primeiro cliente real. Em vez do banco mock, os dados vêm da API do sistema E-C
 Validado em 28/12/2026 contra a exportação do próprio E-Connect (01/12 a 28/12): mesma contagem de cupons (diferença de 1 venda feita entre as duas consultas) e mesmos pares, contagens e percentuais.
 
 **Pendências:**
-- [ ] Aprovação do modelo na Meta.
-- [ ] Agendamento diário às 20h (horário de Fortaleza, 23:00 UTC).
+- [x] Modelo aprovado na Meta, mas reclassificado como **marketing** (custa mais e a entrega não é garantida). Pedir revisão até 27/02/2027 ou tentar um texto mais "relatório".
+- [x] Agendamento diário às 20h: Cron Job `luminai-crosssell-20h` no Render (schedule `0 23 * * *` em UTC; branch `feature/whatsapp-piloto`; build `pip install python-dotenv==1.0.0`; comando `python -m backend.scripts.enviar_crosssell $CROSSSELL_TELEFONE`; variáveis `CROSSSELL_TELEFONE`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `ECONNECT_USUARIO`, `ECONNECT_SENHA`, `TZ=America/Fortaleza`). O GitHub Actions foi descartado: atrasou o disparo em mais de 5h.
 - [ ] O número do LuminAI se desconectou sozinho uma vez (28/12, causa desconhecida) e foi recadastrado com IDs novos.
