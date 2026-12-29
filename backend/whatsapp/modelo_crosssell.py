@@ -29,7 +29,7 @@ CORPO = """Produtos mais vendidos juntos no mesmo ticket:
 2. {{11}}
 3. {{12}}
 
-O % mostra quantos clientes que levaram o 1º produto também levaram o 2º. Deixe esses produtos próximos na loja e ofereça o 2º no caixa."""
+A % mostra quantos clientes que levaram o 1º produto também levaram o 2º."""
 
 
 def _par(p):
